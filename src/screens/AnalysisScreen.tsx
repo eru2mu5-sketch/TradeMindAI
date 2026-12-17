@@ -49,6 +49,7 @@ export const AnalysisScreen: React.FC<AnalysisScreenProps> = ({ route, navigatio
 
   const runAnalysis = async () => {
     setLoading(true);
+    setAnalysis(null);
     setSavedToJournal(false);
     try {
       // 1. Fetch 4-timeframe candle datasets
