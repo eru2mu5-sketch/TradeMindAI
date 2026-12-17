@@ -13,7 +13,7 @@ import { analyzeMultiTimeframe, MultiTimeframeCandleMap } from './multiTimeframe
 import { evaluateFundamentals, FundamentalDataFeed } from './fundamentalEngine';
 import { calculateTechnicalIndicators } from './technicalIndicators';
 import { analyzeMarketStructure } from './marketStructure';
-import { backendClient } from '../api/backendClient';
+
 
 export interface AIAnalysisRequest {
   instrument: Instrument;
@@ -390,6 +390,7 @@ export async function executeMarketAnalysis(request: AIAnalysisRequest): Promise
 
   // 10. Delegate AI Natural Language Synthesis to Secure Backend (No secrets on mobile client!)
   let modelUsed = 'TradeMind Quantitative Core v2.4';
+  const { backendClient } = await import('../api/backendClient');
   const backendResponse = await backendClient.requestAiInterpretation({
     instrument: instrument.symbol,
     decision: finalDecision,
