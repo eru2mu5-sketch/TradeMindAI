@@ -162,14 +162,14 @@ const server = http.createServer(async (req, res) => {
 
 CRITICAL NO TRADE RULE: If the quantitative verdict is NO TRADE, explicitly state that no trade is approved. Do not describe a proposed, planned, or favorable entry, stop loss, take profit, LONG, or SHORT position. Do not imply that trade levels exist or are valid. Explain the actual reasons for rejecting the setup and what confirmation is still missing. Only discuss entry, stop loss, and take-profit levels when the engine supplies an actual confirmed trade plan and a LONG or SHORT verdict.
 
-For confirmed LONG or SHORT verdicts, discuss only the exact trade levels supplied by the quantitative engine. Clearly distinguish higher-timeframe direction from lower-timeframe signals. If data conflicts or is unavailable, state that clearly. Produce a concise, professional, fact-based trader rationale.`,
+For confirmed LONG or SHORT verdicts, discuss only the exact trade levels supplied by the quantitative engine. Clearly distinguish higher-timeframe direction from lower-timeframe signals. If data conflicts or is unavailable, state that clearly. Produce a concise, professional, fact-based trader rationale. Keep the explanation complete and avoid unfinished sentences. FORMAT REQUIREMENTS: Use plain text only. Do not use Markdown symbols such as **, ##, or backticks. Use clear section headings and simple hyphen bullets. Do not repeat information unnecessarily.`,
               },
               {
                 role: 'user',
                 content: `Summarize this quantitative setup into a professional trader rationale:\n${JSON.stringify(payload)}`,
               },
             ],
-            max_tokens: 350,
+            max_tokens: 700,
             temperature: 0.2,
           }),
         });
