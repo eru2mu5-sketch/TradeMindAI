@@ -174,6 +174,16 @@ const server = http.createServer(async (req, res) => {
         console.log('[AI] OpenAI response status: ' + openAiRes.status + '.');
         if (!openAiRes.ok) {
           const errText = await openAiRes.text();
+          try {
+            const openAiError = JSON.parse(errText).error || {};
+            console.error('[AI] OpenAI error details:', {
+              type: openAiError.type || 'UNKNOWN',
+              code: openAiError.code || 'UNKNOWN',
+              message: openAiError.message || 'UNKNOWN'
+            });
+          } catch {
+            console.error('[AI] OpenAI returned a non-JSON error response.');
+          }
           res.writeHead(200, { 'Content-Type': 'application/json' });
           res.end(
             JSON.stringify({
