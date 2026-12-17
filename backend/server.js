@@ -58,7 +58,8 @@ async function verifyAuthorizedOwner(req) {
       console.warn('[AUTH] Token verification failed.', {
         code: error?.code || 'UNKNOWN',
         status: error?.status || 'UNKNOWN',
-        name: error?.name || 'UNKNOWN'
+        name: error?.name || 'UNKNOWN',
+        message: error?.message || 'UNKNOWN'
       });
       return false;
     }
