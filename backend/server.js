@@ -55,7 +55,11 @@ async function verifyAuthorizedOwner(req) {
     const { data, error } = await supabaseAuth.auth.getUser(token);
 
     if (error || !data.user) {
-      console.warn('[AUTH] Request rejected: token verification failed.');
+      console.warn('[AUTH] Token verification failed.', {
+        code: error?.code || 'UNKNOWN',
+        status: error?.status || 'UNKNOWN',
+        name: error?.name || 'UNKNOWN'
+      });
       return false;
     }
 
