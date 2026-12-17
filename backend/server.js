@@ -47,13 +47,24 @@ async function verifyAuthorizedOwner(req) {
       ? authorization.slice(7).trim()
       : '';
 
-    if (!token) return false;
+    if (!token) {
+      console.warn('[AUTH] Request rejected: bearer token missing.');
+      return false;
+    }
 
     const { data, error } = await supabaseAuth.auth.getUser(token);
 
-    if (error || !data.user) return false;
+    if (error || !data.user) {
+      console.warn('[AUTH] Request rejected: token verification failed.');
+      return false;
+    }
 
-    return data.user.id === AUTHORIZED_OWNER_ID;
+    const authorized = data.user.id === AUTHORIZED_OWNER_ID;
+    console.log(authorized
+      ? '[AUTH] Owner authentication successful.'
+      : '[AUTH] Request rejected: user is not the authorized owner.');
+
+    return authorized;
   } catch (error) {
     console.error('[AUTH] Token verification failed.');
     return false;
@@ -92,6 +103,7 @@ const server = http.createServer(async (req, res) => {
 
   // 2. Secure OpenAI Interpretation Endpoint (Keeps OPENAI_API_KEY off the device)
   if (req.method === 'POST' && pathname === '/api/ai/interpret') {
+    console.log('[AI] Interpretation request received.');
 
     const isAuthorized = await verifyAuthorizedOwner(req);
 
@@ -129,6 +141,7 @@ const server = http.createServer(async (req, res) => {
         }
 
         // Call OpenAI API server-to-server
+        console.log('[AI] Sending request to OpenAI.');
         const openAiRes = await fetch('https://api.openai.com/v1/chat/completions', {
           method: 'POST',
           headers: {
@@ -153,6 +166,7 @@ const server = http.createServer(async (req, res) => {
           }),
         });
 
+        console.log('[AI] OpenAI response status: ' + openAiRes.status + '.');
         if (!openAiRes.ok) {
           const errText = await openAiRes.text();
           res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -169,6 +183,7 @@ const server = http.createServer(async (req, res) => {
 
         const aiData = await openAiRes.json();
         const narrative = aiData.choices?.[0]?.message?.content || null;
+        console.log(narrative ? '[AI] Interpretation completed successfully.' : '[AI] OpenAI returned no interpretation.');
 
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(
