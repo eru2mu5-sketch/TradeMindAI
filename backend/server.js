@@ -1,3 +1,4 @@
+require('dotenv').config();
 // =====================================================================
 // TradeMind AI - Secure Backend Microservice
 // Proxies secret API keys (OpenAI, TwelveData) server-to-server.
@@ -6,6 +7,22 @@
 
 const http = require('http');
 const url = require('url');
+
+const { createClient } = require('@supabase/supabase-js');
+
+const SUPABASE_URL = process.env.SUPABASE_URL || '';
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || '';
+
+const AUTHORIZED_OWNER_ID = 'a155a7b7-4002-4990-af2c-364d9ef4b58b';
+
+const supabaseAuth = SUPABASE_URL && SUPABASE_ANON_KEY
+  ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: {
+        autoRefreshToken: false,
+        persistSession: false,
+      },
+    })
+  : null;
 
 const PORT = process.env.PORT || 3001;
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY || '';
@@ -16,6 +33,31 @@ function setCorsHeaders(res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+}
+
+async function verifyAuthorizedOwner(req) {
+  try {
+    if (!supabaseAuth) {
+      console.error('[AUTH] Supabase authentication is not configured.');
+      return false;
+    }
+
+    const authorization = req.headers.authorization || '';
+    const token = authorization.startsWith('Bearer ')
+      ? authorization.slice(7).trim()
+      : '';
+
+    if (!token) return false;
+
+    const { data, error } = await supabaseAuth.auth.getUser(token);
+
+    if (error || !data.user) return false;
+
+    return data.user.id === AUTHORIZED_OWNER_ID;
+  } catch (error) {
+    console.error('[AUTH] Token verification failed.');
+    return false;
+  }
 }
 
 const server = http.createServer(async (req, res) => {
@@ -50,6 +92,18 @@ const server = http.createServer(async (req, res) => {
 
   // 2. Secure OpenAI Interpretation Endpoint (Keeps OPENAI_API_KEY off the device)
   if (req.method === 'POST' && pathname === '/api/ai/interpret') {
+
+    const isAuthorized = await verifyAuthorizedOwner(req);
+
+    if (!isAuthorized) {
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({
+        success: false,
+        error: 'Unauthorized. Valid TradeMind AI owner authentication required.'
+      }));
+      return;
+    }
+
     let body = '';
     req.on('data', (chunk) => {
       body += chunk;
