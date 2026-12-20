@@ -218,7 +218,43 @@ For confirmed LONG or SHORT verdicts, discuss only the exact trade levels suppli
     });
     return;
   }
+  // TEMPORARY: OKX Connectivity Diagnostic
+  if (req.method === 'GET' && pathname === '/api/diagnostics/okx') {
+    try {
+      const upstreamUrl =
+        'https://www.okx.com/api/v5/market/ticker?instId=BTC-USDT';
 
+      const upstreamRes = await fetch(upstreamUrl);
+      const data = await upstreamRes.json();
+
+      if (!upstreamRes.ok || data.code !== '0' || !data.data?.[0]?.last) {
+        res.writeHead(503, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({
+          provider: 'OKX',
+          status: 'UNAVAILABLE',
+          message: 'OKX market data could not be retrieved by Render.'
+        }));
+        return;
+      }
+
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({
+        provider: 'OKX',
+        status: 'LIVE',
+        symbol: 'BTC-USDT',
+        price: Number(data.data[0].last),
+        timestamp: Date.now()
+      }));
+    } catch (err) {
+      res.writeHead(503, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({
+        provider: 'OKX',
+        status: 'UNAVAILABLE',
+        message: 'Render could not connect to OKX.'
+      }));
+    }
+    return;
+  }
   // 3. Secure Forex Quote Endpoint (Keeps TWELVE_DATA_API_KEY off the device)
   if (req.method === 'GET' && pathname === '/api/forex/quote') {
     const symbol = parsedUrl.query.symbol || 'EUR/USD';
