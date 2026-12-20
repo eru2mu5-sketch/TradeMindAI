@@ -296,6 +296,43 @@ For confirmed LONG or SHORT verdicts, discuss only the exact trade levels suppli
     }
     return;
   }
+  // TEMPORARY: Binance Connectivity Diagnostic
+  if (req.method === 'GET' && pathname === '/api/diagnostics/binance') {
+    try {
+      const upstreamUrl =
+        'https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT';
+
+      const upstreamRes = await fetch(upstreamUrl);
+      const data = await upstreamRes.json();
+
+      if (!upstreamRes.ok || !data.price) {
+        res.writeHead(503, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({
+          provider: 'Binance',
+          status: 'UNAVAILABLE',
+          message: 'Binance market data could not be retrieved by Render.'
+        }));
+        return;
+      }
+
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({
+        provider: 'Binance',
+        status: 'LIVE',
+        symbol: 'BTCUSDT',
+        price: Number(data.price),
+        timestamp: Date.now()
+      }));
+    } catch (err) {
+      res.writeHead(503, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({
+        provider: 'Binance',
+        status: 'UNAVAILABLE',
+        message: 'Render could not connect to Binance.'
+      }));
+    }
+    return;
+  }
 // 3. Secure Forex Quote Endpoint (Keeps TWELVE_DATA_API_KEY off the device)
   if (req.method === 'GET' && pathname === '/api/forex/quote') {
     const symbol = parsedUrl.query.symbol || 'EUR/USD';
