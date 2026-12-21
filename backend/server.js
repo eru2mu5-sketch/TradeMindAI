@@ -9,6 +9,10 @@ const http = require('http');
 const url = require('url');
 
 const { createClient } = require('@supabase/supabase-js');
+const {
+  getMarketSnapshot,
+  getMultiTimeframeCandles,
+} = require('./marketData');
 
 const SUPABASE_URL = process.env.SUPABASE_URL || '';
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || '';
@@ -333,6 +337,71 @@ For confirmed LONG or SHORT verdicts, discuss only the exact trade levels suppli
     }
     return;
   }
+
+  // Crypto market snapshot endpoint (Spot and Futures)
+  if (req.method === 'GET' && pathname === '/api/market/snapshot') {
+    const symbol = String(parsedUrl.query.symbol || '').trim();
+    const marketMode = String(parsedUrl.query.marketMode || 'spot').toLowerCase();
+
+    if (!symbol || !['spot', 'futures'].includes(marketMode)) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({
+        status: 'INVALID_REQUEST',
+        message: 'Provide a symbol and marketMode of spot or futures.'
+      }));
+      return;
+    }
+
+    try {
+      const data = await getMarketSnapshot(symbol, marketMode);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(data));
+    } catch (err) {
+      console.error('[Market Snapshot] All providers unavailable:', err.message);
+      res.writeHead(503, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({
+        status: 'UNAVAILABLE',
+        provider: 'UNAVAILABLE',
+        symbol,
+        marketMode,
+        message: 'No exchange provider returned valid market data.'
+      }));
+    }
+    return;
+  }
+
+  // Multi-timeframe candle endpoint (one provider per complete set)
+  if (req.method === 'GET' && pathname === '/api/market/candles') {
+    const symbol = String(parsedUrl.query.symbol || '').trim();
+    const marketMode = String(parsedUrl.query.marketMode || 'spot').toLowerCase();
+
+    if (!symbol || !['spot', 'futures'].includes(marketMode)) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({
+        status: 'INVALID_REQUEST',
+        message: 'Provide a symbol and marketMode of spot or futures.'
+      }));
+      return;
+    }
+
+    try {
+      const data = await getMultiTimeframeCandles(symbol, marketMode);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(data));
+    } catch (err) {
+      console.error('[Market Candles] All providers unavailable:', err.message);
+      res.writeHead(503, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({
+        status: 'UNAVAILABLE',
+        provider: 'UNAVAILABLE',
+        symbol,
+        marketMode,
+        message: 'No exchange provider returned a valid complete candle set.'
+      }));
+    }
+    return;
+  }
+
 // 3. Secure Forex Quote Endpoint (Keeps TWELVE_DATA_API_KEY off the device)
   if (req.method === 'GET' && pathname === '/api/forex/quote') {
     const symbol = parsedUrl.query.symbol || 'EUR/USD';
